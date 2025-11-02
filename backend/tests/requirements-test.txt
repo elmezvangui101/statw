@@ -1,0 +1,70 @@
+# Test Dependencies for WNBA Data Pipeline Integration Test Suite
+
+# Core testing framework
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+pytest-benchmark>=4.0.0
+pytest-cov>=4.1.0
+pytest-xdist>=3.3.0
+
+# Mocking and fixtures
+pytest-mock>=3.11.0
+pytest-timeout>=2.1.0
+freezegun>=1.2.0
+
+# Optional: For enhanced test output
+pytest-html>=3.2.0
+pytest-json-report>=1.5.0
+
+# Type checking for tests (optional)
+pytest-mypy>=0.10.0
+
+# Code Quality
+flake8>=6.0.0
+black>=23.0.0
+isort>=5.12.0
+
+# Documentation
+sphinx>=7.0.0
+sphinx-rtd-theme>=1.3.0
+
+# Additional Dependencies for Integration Tests
+
+# Async and concurrency testing
+aiohttp>=3.8.0
+aiofiles>=23.0.0
+
+# Data validation and processing
+pydantic>=2.0.0
+jsonschema>=4.17.0
+numpy>=1.24.0
+pandas>=2.0.0
+
+# Database testing
+sqlalchemy>=2.0.0
+alembic>=1.11.0
+asyncpg>=0.28.0  # PostgreSQL async driver
+aiosqlite>=0.19.0  # SQLite async driver
+
+# Redis and caching
+redis>=4.5.0
+aioredis>=2.0.0
+
+# Monitoring and metrics
+prometheus-client>=0.17.0
+psutil>=5.9.0
+
+# Web scraping (for fetchers)
+beautifulsoup4>=4.12.0
+lxml>=4.9.0
+requests>=2.31.0
+
+# Utilities
+python-dateutil>=2.8.0
+pytz>=2023.3
+click>=8.1.0
+rich>=13.0.0
+
+# Performance testing
+memory-profiler>=0.61.0  # Memory profiling
+py-spy>=0.3.14  # CPU profiling

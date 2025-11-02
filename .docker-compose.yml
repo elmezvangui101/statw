@@ -1,0 +1,464 @@
+version: '3.8'
+
+# Docker Compose Configuration for Development Environment
+# This file sets up PostgreSQL, Redis, and optional services for local development
+
+services:
+  # =============================================================================
+  # DATABASE SERVICES
+  # =============================================================================
+  
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: statw-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: statw_db
+      POSTGRES_USER: statw_user
+      POSTGRES_PASSWORD: statw_password
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --lc-collate=C --lc-ctype=C"
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db:/docker-entrypoint-initdb.d
+    networks:
+      - statw-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U statw_user -d statw_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    command: |
+      postgres
+      -c shared_preload_libraries=pg_stat_statements
+      -c pg_stat_statements.track=all
+      -c max_connections=200
+      -c shared_buffers=256MB
+      -c effective_cache_size=1GB
+      -c maintenance_work_mem=64MB
+      -c checkpoint_completion_target=0.9
+      -c wal_buffers=16MB
+      -c default_statistics_target=100
+      -c random_page_cost=1.1
+      -c effective_io_concurrency=200
+
+  # PostgreSQL Read Replica (for production-like development)
+  postgres-replica:
+    image: postgres:15-alpine
+    container_name: statw-postgres-replica
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: statw_db_replica
+      POSTGRES_USER: statw_user
+      POSTGRES_PASSWORD: statw_password
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_replica_data:/var/lib/postgresql/data
+    networks:
+      - statw-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U statw_user -d statw_db_replica"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    command: |
+      postgres
+      -c max_connections=150
+      -c shared_buffers=128MB
+      -c effective_cache_size=512MB
+      -c maintenance_work_mem=32MB
+
+  # Test Database
+  postgres-test:
+    image: postgres:15-alpine
+    container_name: statw-postgres-test
+    restart: "no"
+    environment:
+      POSTGRES_DB: statw_test_db
+      POSTGRES_USER: statw_user
+      POSTGRES_PASSWORD: statw_password
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres_test_data:/var/lib/postgresql/data
+    networks:
+      - statw-network
+    tmpfs:
+      - /var/lib/postgresql/data
+
+  # =============================================================================
+  # CACHING SERVICES
+  # =============================================================================
+  
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: statw-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+      - ./redis.conf:/usr/local/etc/redis/redis.conf
+    networks:
+      - statw-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    command: redis-server /usr/local/etc/redis/redis.conf
+
+  # Redis Session Store
+  redis-session:
+    image: redis:7-alpine
+    container_name: statw-redis-session
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_session_data:/data
+    networks:
+      - statw-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  # Redis Cluster (optional for development)
+  redis-cluster:
+    image: redis:7-alpine
+    container_name: statw-redis-cluster
+    restart: unless-stopped
+    environment:
+      - REDIS_CLUSTER_ENABLED=true
+      - REDIS_CLUSTER_NODES=redis-cluster-1:7000,redis-cluster-2:7000,redis-cluster-3:7000
+    ports:
+      - "7000:7000"
+      - "7001:7001"
+    volumes:
+      - redis_cluster_data:/data
+    networks:
+      - statw-network
+    depends_on:
+      - redis-cluster-1
+      - redis-cluster-2
+      - redis-cluster-3
+
+  # Individual Redis cluster nodes
+  redis-cluster-1:
+    image: redis:7-alpine
+    container_name: statw-redis-cluster-1
+    restart: unless-stopped
+    ports:
+      - "7002:7000"
+      - "17002:17000"
+    volumes:
+      - redis_cluster_1_data:/data
+    networks:
+      - statw-network
+    command: redis-server /usr/local/etc/redis/redis.conf --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes
+
+  redis-cluster-2:
+    image: redis:7-alpine
+    container_name: statw-redis-cluster-2
+    restart: unless-stopped
+    ports:
+      - "7003:7000"
+      - "17003:17000"
+    volumes:
+      - redis_cluster_2_data:/data
+    networks:
+      - statw-network
+    command: redis-server /usr/local/etc/redis/redis.conf --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes
+
+  redis-cluster-3:
+    image: redis:7-alpine
+    container_name: statw-redis-cluster-3
+    restart: unless-stopped
+    ports:
+      - "7004:7000"
+      - "17004:17000"
+    volumes:
+      - redis_cluster_3_data:/data
+    networks:
+      - statw-network
+    command: redis-server /usr/local/etc/redis/redis.conf --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes
+
+  # =============================================================================
+  # MESSAGE QUEUE SERVICES
+  # =============================================================================
+  
+  # RabbitMQ for message queuing
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: statw-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: statw_user
+      RABBITMQ_DEFAULT_PASS: statw_password
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - statw-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  # =============================================================================
+  # SEARCH SERVICES
+  # =============================================================================
+  
+  # Elasticsearch for full-text search
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    container_name: statw-elasticsearch
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      - xpack.security.enabled=false
+      - xpack.security.http.ssl.enabled=false
+      - xpack.security.transport.ssl.enabled=false
+    ports:
+      - "9200:9200"
+      - "9300:9300"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    networks:
+      - statw-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Kibana for Elasticsearch visualization
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.11.0
+    container_name: statw-kibana
+    restart: unless-stopped
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    ports:
+      - "5601:5601"
+    networks:
+      - statw-network
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+  # =============================================================================
+  # STORAGE SERVICES
+  # =============================================================================
+  
+  # MinIO for S3-compatible object storage
+  minio:
+    image: minio/minio:latest
+    container_name: statw-minio
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    networks:
+      - statw-network
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+  # =============================================================================
+  # MONITORING SERVICES
+  # =============================================================================
+  
+  # Prometheus for metrics collection
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: statw-prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    networks:
+      - statw-network
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+
+  # Grafana for metrics visualization
+  grafana:
+    image: grafana/grafana:latest
+    container_name: statw-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin123
+    ports:
+      - "3001:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources
+    networks:
+      - statw-network
+    depends_on:
+      - prometheus
+
+  # =============================================================================
+  # DEVELOPMENT SERVICES
+  # =============================================================================
+  
+  # MailHog for email testing
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: statw-mailhog
+    restart: unless-stopped
+    ports:
+      - "1025:1025"  # SMTP
+      - "8025:8025"  # Web UI
+    networks:
+      - statw-network
+
+  # pgAdmin for PostgreSQL management
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: statw-pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@statw.com
+      PGADMIN_DEFAULT_PASSWORD: admin123
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+    ports:
+      - "5050:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks:
+      - statw-network
+    depends_on:
+      - postgres
+
+  # Redis Commander for Redis management
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: statw-redis-commander
+    restart: unless-stopped
+    environment:
+      - REDIS_HOSTS=local:redis:6379,session:redis-session:6379
+      - HTTP_USER=admin
+      - HTTP_PASSWORD=admin123
+    ports:
+      - "8081:8081"
+    networks:
+      - statw-network
+    depends_on:
+      - redis
+      - redis-session
+
+# =============================================================================
+# VOLUMES
+# =============================================================================
+volumes:
+  postgres_data:
+    driver: local
+  postgres_replica_data:
+    driver: local
+  postgres_test_data:
+    driver: local
+  redis_data:
+    driver: local
+  redis_session_data:
+    driver: local
+  redis_cluster_data:
+    driver: local
+  redis_cluster_1_data:
+    driver: local
+  redis_cluster_2_data:
+    driver: local
+  redis_cluster_3_data:
+    driver: local
+  rabbitmq_data:
+    driver: local
+  elasticsearch_data:
+    driver: local
+  minio_data:
+    driver: local
+  prometheus_data:
+    driver: local
+  grafana_data:
+    driver: local
+  pgadmin_data:
+    driver: local
+
+# =============================================================================
+# NETWORKS
+# =============================================================================
+networks:
+  statw-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+# =============================================================================
+# NOTES FOR USAGE
+# =============================================================================
+# 
+# Quick Start:
+# 1. Copy this file to docker-compose.yml in your project root
+# 2. Run: docker-compose up -d
+# 3. Access services:
+#    - PostgreSQL: localhost:5432
+#    - Redis: localhost:6379
+#    - RabbitMQ: localhost:5672 (management: localhost:15672)
+#    - Elasticsearch: localhost:9200
+#    - Kibana: localhost:5601
+#    - MinIO: localhost:9000 (console: localhost:9001)
+#    - Prometheus: localhost:9090
+#    - Grafana: localhost:3001 (admin/admin123)
+#    - MailHog: localhost:1025, Web UI: localhost:8025
+#    - pgAdmin: localhost:5050 (admin@statw.com/admin123)
+#    - Redis Commander: localhost:8081 (admin/admin123)
+#
+# Development Commands:
+# - Start all services: docker-compose up -d
+# - Start specific service: docker-compose up -d postgres
+# - Stop all services: docker-compose down
+# - Stop and remove volumes: docker-compose down -v
+# - View logs: docker-compose logs -f [service_name]
+# - Execute commands: docker-compose exec [service_name] [command]
+#
+# Environment Variables:
+# - Copy .env.local.example to .env and customize
+# - Update DATABASE_URL and REDIS_URL in your application configs
+#
+# Production Considerations:
+# - Change default passwords
+# - Enable SSL/TLS for database connections
+# - Configure proper backup strategies
+# - Set up monitoring and alerting
+# - Use external managed services for production

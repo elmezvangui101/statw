@@ -1,0 +1,67 @@
+{
+  "unit": {
+    "success": false,
+    "execution_time": 0.014760017395019531,
+    "return_code": 1,
+    "test_summary": {
+      "tests_run": 0,
+      "passed": 0,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "warnings": 0
+    }
+  },
+  "edge_cases": {
+    "success": false,
+    "execution_time": 0.013149499893188477,
+    "return_code": 1,
+    "test_summary": {
+      "tests_run": 0,
+      "passed": 0,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "warnings": 0
+    }
+  },
+  "integration": {
+    "success": false,
+    "execution_time": 0.013473272323608398,
+    "return_code": 1,
+    "test_summary": {
+      "tests_run": 0,
+      "passed": 0,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "warnings": 0
+    }
+  },
+  "performance": {
+    "success": false,
+    "execution_time": 0.012715339660644531,
+    "return_code": 1,
+    "test_summary": {
+      "tests_run": 0,
+      "passed": 0,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "warnings": 0
+    }
+  },
+  "coverage": {
+    "success": false,
+    "execution_time": 0.013849258422851562,
+    "return_code": 1,
+    "test_summary": {
+      "tests_run": 0,
+      "passed": 0,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "warnings": 0
+    }
+  }
+}

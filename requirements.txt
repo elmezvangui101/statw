@@ -1,0 +1,69 @@
+# StatW Backend Requirements
+# FastAPI Framework
+fastapi>=0.104.1,<0.105.0
+uvicorn[standard]>=0.24.0,<0.25.0
+gunicorn>=21.2.0,<22.0.0
+
+# Database
+sqlalchemy>=2.0.23,<3.0.0
+asyncpg>=0.29.0,<0.30.0
+psycopg2-binary>=2.9.9,<3.0.0
+alembic>=1.13.0,<2.0.0
+
+# Redis
+redis>=5.0.1,<6.0.0
+
+# Authentication & Security
+python-jose[cryptography]>=3.3.0,<4.0.0
+passlib[bcrypt]>=1.7.4,<2.0.0
+python-multipart>=0.0.6,<1.0.0
+
+# Data Processing
+pandas>=2.1.4,<3.0.0
+numpy>=1.25.2,<2.0.0
+
+# HTTP Clients
+httpx>=0.25.2,<1.0.0
+requests>=2.31.0,<3.0.0
+
+# Sports Data APIs
+wehoop>=3.0.0,<4.0.0
+sportsdataverse>=7.3.0,<8.0.0
+
+# Task Scheduling
+APScheduler>=3.10.4,<4.0.0
+
+# Data Validation & Serialization
+pydantic>=2.5.0,<3.0.0
+email-validator>=2.1.0,<3.0.0
+
+# Testing
+pytest>=7.4.3,<8.0.0
+pytest-asyncio>=0.21.1,<1.0.0
+pytest-cov>=4.1.0,<5.0.0
+
+# Logging & Monitoring
+structlog>=23.2.0,<24.0.0
+
+# Environment Management
+python-dotenv>=1.0.0,<2.0.0
+
+# Async Support
+aiofiles>=23.2.1,<24.0.0
+
+# Task Queue & Async Processing
+celery>=5.3.4,<6.0.0
+kombu>=5.3.4,<6.0.0
+
+# Monitoring & Metrics
+prometheus-client>=0.19.0,<1.0.0
+structlog>=23.2.0,<24.0.0
+
+# Performance & Utilities
+orjson>=3.9.10,<4.0.0
+python-dateutil>=2.8.2,<3.0.0
+
+# Development Tools (optional, uncomment for development)
+# black>=23.11.0,<24.0.0
+# isort>=5.12.0,<6.0.0
+# flake8>=6.1.0,<7.0.0
